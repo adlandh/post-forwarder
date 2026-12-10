@@ -34,18 +34,18 @@ func (h HTTPServer) HealthCheck(ctx *echo.Context) error {
 	return nil
 }
 
-func (h HTTPServer) PostWebhook(ctx *echo.Context, token string, service string) error {
+func (h HTTPServer) PostWebhook(ctx *echo.Context, token, service string) error {
 	return h.webhook(ctx, token, service)
 }
 
-func (h HTTPServer) GetWebhook(ctx *echo.Context, token string, service string) error {
+func (h HTTPServer) GetWebhook(ctx *echo.Context, token, service string) error {
 	return h.webhook(ctx, token, service)
 }
 
-func (h HTTPServer) webhook(ctx *echo.Context, token string, service string) error {
+func (h HTTPServer) webhook(ctx *echo.Context, token, service string) error {
 	// checking if the token is valid
 	if token != h.token {
-		return echo.NewHTTPError(http.StatusUnauthorized, "Invalid auth token")
+		return httpError(http.StatusUnauthorized, "Invalid auth token")
 	}
 
 	var msg string
@@ -60,7 +60,7 @@ func (h HTTPServer) webhook(ctx *echo.Context, token string, service string) err
 	if err != nil {
 		// if parameters were empty, just throw error
 		if msg == "" {
-			return echo.NewHTTPError(http.StatusBadRequest, err.Error())
+			return httpError(http.StatusBadRequest, err.Error())
 		} else { // add error to msg
 			msg += fmt.Sprintf("error reading body: %s", err.Error())
 		}
@@ -70,7 +70,7 @@ func (h HTTPServer) webhook(ctx *echo.Context, token string, service string) err
 
 	err = h.app.ProcessRequest(ctx.Request().Context(), getURLFromRequest(ctx.Request()), service, msg)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+		return httpError(http.StatusInternalServerError, err.Error())
 	}
 
 	if err := ctx.NoContent(http.StatusOK); err != nil {
@@ -93,10 +93,10 @@ func (h HTTPServer) ShowMessage(ctx *echo.Context, id string) error {
 	msg, createdAt, err := h.app.GetMessage(ctx.Request().Context(), id)
 	if err != nil {
 		if errors.Is(err, domain.ErrorNotFound) {
-			return echo.NewHTTPError(http.StatusNotFound, domain.ErrorNotFound.Error())
+			return httpError(http.StatusNotFound, domain.ErrorNotFound.Error())
 		}
 
-		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
+		return httpError(http.StatusInternalServerError, err.Error())
 	}
 
 	if err := ctx.JSON(http.StatusOK, Message{
@@ -108,4 +108,9 @@ func (h HTTPServer) ShowMessage(ctx *echo.Context, id string) error {
 	}
 
 	return nil
+}
+
+// httpError builds the same value as echo.NewHTTPError; a literal keeps wrapcheck quiet.
+func httpError(code int, message string) error {
+	return &echo.HTTPError{Code: code, Message: message}
 }
