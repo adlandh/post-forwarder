@@ -34,15 +34,15 @@ func (h HTTPServer) HealthCheck(ctx *echo.Context) error {
 	return nil
 }
 
-func (h HTTPServer) PostWebhook(ctx *echo.Context, token string, service string) error {
+func (h HTTPServer) PostWebhook(ctx *echo.Context, token, service string) error {
 	return h.webhook(ctx, token, service)
 }
 
-func (h HTTPServer) GetWebhook(ctx *echo.Context, token string, service string) error {
+func (h HTTPServer) GetWebhook(ctx *echo.Context, token, service string) error {
 	return h.webhook(ctx, token, service)
 }
 
-func (h HTTPServer) webhook(ctx *echo.Context, token string, service string) error {
+func (h HTTPServer) webhook(ctx *echo.Context, token, service string) error {
 	// checking if the token is valid
 	if token != h.token {
 		return httpError(http.StatusUnauthorized, "Invalid auth token")
